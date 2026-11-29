@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "website-tech-stack-detector",
+  "title": "Website Tech Stack & CMS Detector",
+  "description": "Detects CMS platforms, e-commerce engines, analytics, advertising pixels, and web frameworks on any website.",
+  "version": "0.1",
+  "meta": {
+    "templateId": "project_empty"
+  },
+  "dockerfile": "../Dockerfile",
+  "input": "./input_schema.json",
+  "minMemoryMbytes": 256,
+  "maxMemoryMbytes": 2048,
+  "output": "./output_schema.json"
+}

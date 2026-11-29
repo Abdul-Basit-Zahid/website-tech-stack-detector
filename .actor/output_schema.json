@@ -1,0 +1,11 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Website Tech Stack",
+  "properties": {
+    "stacks": {
+      "type": "string",
+      "title": "Tech Stack",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    }
+  }
+}
