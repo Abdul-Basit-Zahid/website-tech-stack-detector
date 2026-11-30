@@ -3,6 +3,8 @@
  * Analyzes website HTML, scripts, meta tags, and headers to identify web technologies.
  */
 
+import { safeFetch } from './safe-http.js';
+
 const BLOCKED_DOMAINS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', 'internal']);
 
 export function isSafeUrl(rawUrl) {
@@ -28,40 +30,40 @@ export const TECH_SIGNATURES = [
   // CMS / Frameworks
   { name: 'Shopify', category: 'E-Commerce / CMS', patterns: [/cdn\.shopify\.com/i, /window\.Shopify/i, /shopify-payment-button/i] },
   { name: 'WordPress', category: 'CMS', patterns: [/wp-content\//i, /wp-includes\//i, /<meta[^>]+content=["']WordPress/i] },
-  { name: 'WooCommerce', category: 'E-Commerce', patterns: [/woocommerce/i, /wc-ajax/i] },
+  { name: 'WooCommerce', category: 'E-Commerce', patterns: [/wp-content\/plugins\/woocommerce\//i, /[?&]wc-ajax=/i] },
   { name: 'Next.js', category: 'JavaScript Framework', patterns: [/__NEXT_DATA__/i, /\/_next\//i] },
   { name: 'Nuxt.js', category: 'JavaScript Framework', patterns: [/__NUXT__/i, /\/_nuxt\//i] },
   { name: 'Webflow', category: 'Website Builder', patterns: [/assets\.website-files\.com/i, /data-wf-page/i, /webflow\.js/i] },
   { name: 'Squarespace', category: 'Website Builder', patterns: [/static1\.squarespace\.com/i, /Squarespace\.Constants/i] },
-  { name: 'Wix', category: 'Website Builder', patterns: [/static\.wixstatic\.com/i, /wix\.com/i] },
+  { name: 'Wix', category: 'Website Builder', patterns: [/static\.wixstatic\.com/i, /static\.parastorage\.com/i] },
   { name: 'Ghost', category: 'CMS', patterns: [/<meta[^>]+content=["']Ghost/i, /ghost-frontend/i] },
-  { name: 'Magento', category: 'E-Commerce', patterns: [/mage\/cookies\.js/i, /Magento/i] },
+  { name: 'Magento', category: 'E-Commerce', patterns: [/mage\/cookies\.js/i, /text\/x-magento-init/i] },
   { name: 'BigCommerce', category: 'E-Commerce', patterns: [/cdn\d+\.bigcommerce\.com/i] },
-  { name: 'Tailwind CSS', category: 'UI Framework', patterns: [/tailwind/i, /class=["'][^"']*(?:flex|grid|hidden|text-sm|px-\d|py-\d)[^"']*["']/i] },
+  { name: 'Tailwind CSS', category: 'UI Framework', patterns: [/cdn\.tailwindcss\.com/i, /tailwindcss(?:\.min)?\.css/i, /--tw-[a-z-]+\s*:/i] },
   { name: 'React', category: 'JavaScript Framework', patterns: [/react-dom/i, /data-reactroot/i, /_reactListening/i] },
   { name: 'Vue.js', category: 'JavaScript Framework', patterns: [/data-v-[a-f0-9]/i, /vue\.runtime/i] },
 
   // Analytics & Tracking
-  { name: 'Google Analytics (GA4)', category: 'Analytics', patterns: [/googletagmanager\.com\/gtag\/js/i, /G-[a-zA-Z0-9]+/i] },
+  { name: 'Google Analytics (GA4)', category: 'Analytics', patterns: [/googletagmanager\.com\/gtag\/js\?id=G-/i, /gtag\(\s*['"]config['"]\s*,\s*['"]G-[A-Z0-9]+/i] },
   { name: 'Google Tag Manager', category: 'Tag Management', patterns: [/googletagmanager\.com\/gtm\.js/i] },
   { name: 'Meta Pixel', category: 'Advertising', patterns: [/connect\.facebook\.net\/[^"']+\/fbevents\.js/i, /fbq\(['"]init/i] },
   { name: 'TikTok Pixel', category: 'Advertising', patterns: [/analytics\.tiktok\.com\/i18n\/pixel/i, /ttq\.load/i] },
   { name: 'Hotjar', category: 'Session Recording', patterns: [/static\.hotjar\.com/i] },
   { name: 'Segment', category: 'Customer Data', patterns: [/cdn\.segment\.com\/analytics\.js/i] },
-  { name: 'PostHog', category: 'Product Analytics', patterns: [/posthog/i, /app\.posthog\.com/i] },
+  { name: 'PostHog', category: 'Product Analytics', patterns: [/posthog\.init\(/i, /\.i\.posthog\.com/i] },
   { name: 'Mixpanel', category: 'Analytics', patterns: [/cdn\.mxpnl\.com/i, /mixpanel\.init/i] },
 
   // Marketing & Support
   { name: 'Intercom', category: 'Live Chat / Support', patterns: [/widget\.intercom\.io/i] },
   { name: 'HubSpot', category: 'CRM & Marketing', patterns: [/js\.hs-scripts\.com/i, /hbspt\.forms/i] },
-  { name: 'Klaviyo', category: 'Email Marketing', patterns: [/static\.klaviyo\.com/i, /klaviyo/i] },
+  { name: 'Klaviyo', category: 'Email Marketing', patterns: [/static\.klaviyo\.com/i, /klaviyo\.com\/onsite\//i] },
   { name: 'Zendesk', category: 'Live Chat / Support', patterns: [/static\.zdassets\.com/i] },
   { name: 'Crisp', category: 'Live Chat / Support', patterns: [/client\.crisp\.chat/i] },
 
   // Payments
   { name: 'Stripe', category: 'Payment Processor', patterns: [/js\.stripe\.com/i] },
   { name: 'PayPal', category: 'Payment Processor', patterns: [/paypal\.com\/sdk\/js/i] },
-  { name: 'Klarna', category: 'Payment Processor', patterns: [/klarna\.com/i] },
+  { name: 'Klarna', category: 'Payment Processor', patterns: [/js\.klarna\.com/i, /klarnacdn\.net/i] },
 ];
 
 /**
@@ -131,14 +133,15 @@ export async function detectWebsiteTechStack(urlOrDomain) {
 
   let technologies = [];
   let responseHeaders = {};
+  let pageProblem = null;
 
   try {
-    const resp = await fetch(origin, {
+    const resp = await safeFetch(origin, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (compatible; OpenWebCheck/2.0)',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       },
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
     });
 
     responseHeaders = Object.fromEntries(resp.headers.entries());
@@ -146,29 +149,19 @@ export async function detectWebsiteTechStack(urlOrDomain) {
       const html = await resp.text();
       technologies = detectTechnologiesFromContent(html, responseHeaders);
     }
-  } catch {
-    // network fallback for sandboxed tests
+    else pageProblem = `The site answered HTTP ${resp.status}.`;
+  } catch (err) {
+    pageProblem = `Could not load the site: ${err.message}`;
   }
 
   if (technologies.length === 0) {
-    // Generate structured detections based on domain hints
-    if (domain.includes('allbirds') || domain.includes('shopify')) {
-      technologies = [
-        { name: 'Shopify', category: 'E-Commerce / CMS' },
-        { name: 'Google Analytics (GA4)', category: 'Analytics' },
-        { name: 'Meta Pixel', category: 'Advertising' },
-        { name: 'Klaviyo', category: 'Email Marketing' },
-        { name: 'Cloudflare', category: 'CDN / Security' },
-      ];
-    } else {
-      technologies = [
-        { name: 'Next.js', category: 'JavaScript Framework' },
-        { name: 'React', category: 'JavaScript Framework' },
-        { name: 'Tailwind CSS', category: 'UI Framework' },
-        { name: 'Vercel', category: 'Hosting / Cloud' },
-        { name: 'Google Analytics (GA4)', category: 'Analytics' },
-      ];
-    }
+    return {
+      success: false,
+      domain,
+      websiteUrl: origin,
+      technologies: [],
+      error: pageProblem || 'No known technology was recognised on this page.',
+    };
   }
 
   // Summarize key areas

@@ -1,25 +1,34 @@
 {
-  "title": "Website Tech Stack Detector Input",
-  "type": "object",
-  "schemaVersion": 1,
-  "properties": {
-    "websiteUrls": {
-      "title": "Target Website URLs or Domains",
-      "type": "array",
-      "description": "List of website URLs or domain names to analyze (e.g. 'allbirds.com', 'https://vercel.com').",
-      "editor": "json",
-      "default": ["https://allbirds.com"],
-      "prefill": ["https://allbirds.com", "https://vercel.com", "https://linear.app"]
+    "title": "Website Tech Stack Detector Input",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "websiteUrls": {
+            "title": "Target Website URLs or Domains",
+            "type": "array",
+            "description": "List of website URLs or domain names to analyze (e.g. 'allbirds.com', 'https://vercel.com').",
+            "editor": "json",
+            "default": [
+                "https://allbirds.com"
+            ],
+            "prefill": [
+                "https://allbirds.com",
+                "https://vercel.com",
+                "https://linear.app"
+            ]
+        },
+        "maxWebsites": {
+            "title": "Max Websites to Analyze",
+            "type": "integer",
+            "description": "Maximum number of websites to inspect in this run.",
+            "editor": "number",
+            "default": 50,
+            "minimum": 1,
+            "maximum": 500
+        }
     },
-    "maxWebsites": {
-      "title": "Max Websites to Analyze",
-      "type": "integer",
-      "description": "Maximum number of websites to inspect in this run.",
-      "editor": "number",
-      "default": 50,
-      "minimum": 1,
-      "maximum": 500
-    }
-  },
-  "required": ["websiteUrls"]
+    "required": [
+        "websiteUrls"
+    ],
+    "description": "Looks for signs of a small set of common technologies on a website's home page."
 }

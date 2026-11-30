@@ -62,3 +62,17 @@ describe('Website Tech Stack Detector Tests', () => {
     assert.ok(res.summary.ecommercePlatform || res.summary.cms);
   });
 });
+
+describe('robots.txt rules', () => {
+  const rules = 'User-agent: *\nDisallow: /private\nAllow: /private/open\nDisallow: /*.json$\n\nUser-agent: OtherBot\nDisallow: /';
+  it('blocks and allows the right paths', async () => {
+    const { robotsAllows } = await import('../src/safe-http.js');
+    assert.equal(robotsAllows(rules, '/'), true);
+    assert.equal(robotsAllows(rules, '/private/x'), false);
+    assert.equal(robotsAllows(rules, '/private/open'), true);
+    assert.equal(robotsAllows(rules, '/products.json'), false);
+    assert.equal(robotsAllows(rules, '/products.json?limit=2'), true);
+    assert.equal(robotsAllows('User-agent: openwebcheck\nDisallow: /\n\nUser-agent: *\nAllow: /', '/'), false);
+    assert.equal(robotsAllows('', '/anything'), true);
+  });
+});

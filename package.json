@@ -1,7 +1,7 @@
 {
   "name": "website-tech-stack-detector",
   "version": "0.1.0",
-  "description": "Detects CMS frameworks, analytics, pixels, and web technologies on any website.",
+  "description": "Looks for signs of a small set of common technologies on a website's home page.",
   "type": "module",
   "main": "src/main.js",
   "engines": {

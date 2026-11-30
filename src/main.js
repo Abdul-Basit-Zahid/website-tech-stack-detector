@@ -32,6 +32,8 @@ try {
 
   let totalAnalyzedPushed = 0;
 
+  const failures = [];
+
   for (let i = 0; i < targets.length; i++) {
     const target = targets[i];
     if (totalAnalyzedPushed >= maxWebsites) break;
@@ -42,6 +44,12 @@ try {
 
     console.log(`\n[${i + 1}/${targets.length}] Analyzing tech stack for: "${target}"...`);
     const result = await detectWebsiteTechStack(target);
+
+    if (!result.success) {
+      console.warn(`Failed: ${target}: ${result.error}`);
+      failures.push(`${target}: ${result.error}`);
+      continue; // not marked as done, so a later run can try again
+    }
 
     if (result.success) {
       console.log(`✓ Detected ${result.totalTechnologiesFound} technologies on ${result.domain} (CMS: ${result.summary.cms || 'Custom'}).`);
@@ -70,13 +78,18 @@ try {
     await kvStore.setValue(stateKey, Array.from(processedDomains));
   }
 
+  // Nothing real was retrieved: end as failed so nobody mistakes it for success.
+  if (totalAnalyzedPushed === 0 && failures.length > 0) {
+    await Actor.fail(`Nothing could be extracted. ${failures[0]}`);
+  }
+
   console.log(`\n======================================================`);
   console.log(`Website Tech Stack detection completed successfully!`);
   console.log(`Total Websites Analyzed: ${totalAnalyzedPushed}`);
   console.log(`======================================================`);
 } catch (err) {
   console.error('Fatal error during execution:', err);
-  Actor.exit({ exitCode: 1 });
+  await Actor.fail(`Run failed: ${err.message}`);
 } finally {
   await Actor.exit();
 }

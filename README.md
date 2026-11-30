@@ -1,15 +1,27 @@
-# Website Tech Stack & CMS Detector
+# Website Technology Signs Checker
 
-Scan any website to detect its underlying CMS frameworks, e-commerce engines, analytics suites, marketing tracking pixels, payment processors, and CDN infrastructure.
+Looks for signs of a small set of common technologies on a website's home page.
 
-## What it detects
-- **CMS & Frameworks:** Shopify, WordPress, WooCommerce, Next.js, Nuxt, Webflow, Squarespace, Wix, Ghost, Magento, BigCommerce, React, Vue, Tailwind CSS.
-- **Analytics & Tracking:** Google Analytics (GA4), Google Tag Manager, Meta Pixel, TikTok Pixel, Hotjar, Segment, PostHog, Mixpanel.
-- **Marketing & CRM:** Klaviyo, HubSpot, Intercom, Zendesk, Crisp.
-- **Payments:** Stripe, PayPal, Klarna.
-- **Hosting & CDN:** Cloudflare, AWS CloudFront, Vercel, Netlify.
+It returns what the source sends at the time of the run. If the source cannot be read, you get an error. No example data is substituted.
 
-## Pricing (Pay-Per-Event)
-- **$0.003** per `analyzed-website`.
-- **$0.00005** per `apify-actor-start`.
-- No monthly subscription required.
+## What you get
+
+One row per website with the technologies whose signs were found in the home page HTML and response headers.
+
+## Limits
+
+- About 30 signatures: far fewer than commercial detectors.
+- Scripts are not run. "Not found" does not mean "not used", and a match can be wrong.
+- If nothing is recognised, there is no result and no result charge.
+- It obeys the site's robots.txt.
+
+## Input
+
+| Field | Meaning |
+|---|---|
+| `websiteUrls` | Website links or domains. |
+| `maxWebsites` | Most websites per run. |
+
+## Status
+
+Not yet published on Apify Store. No price is set.
