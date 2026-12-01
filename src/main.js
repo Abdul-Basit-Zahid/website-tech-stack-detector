@@ -30,7 +30,8 @@ try {
   const stateKey = 'STATE_PROCESSED_TECH_DOMAINS';
   const processedDomains = new Set((await kvStore.getValue(stateKey)) || []);
 
-  let totalAnalyzedPushed = 0;
+  // After a restart, sites finished earlier still count towards "maxWebsites".
+  let totalAnalyzedPushed = processedDomains.size;
 
   const failures = [];
 
