@@ -1,0 +1,48 @@
+{
+    "actorSpecification": 1,
+    "fields": {},
+    "views": {
+        "overview": {
+            "title": "Websites",
+            "transformation": {
+                "fields": [
+                    "domain",
+                    "websiteUrl",
+                    "totalTechnologiesFound",
+                    "summary.cms",
+                    "summary.cdn",
+                    "technologies"
+                ],
+                "flatten": [
+                    "summary"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "domain": {
+                        "label": "Website"
+                    },
+                    "websiteUrl": {
+                        "label": "Link",
+                        "format": "link"
+                    },
+                    "totalTechnologiesFound": {
+                        "label": "Technologies found",
+                        "format": "number"
+                    },
+                    "summary.cms": {
+                        "label": "Site builder or CMS"
+                    },
+                    "summary.cdn": {
+                        "label": "CDN"
+                    },
+                    "technologies": {
+                        "label": "All technologies",
+                        "format": "array"
+                    }
+                }
+            }
+        }
+    }
+}

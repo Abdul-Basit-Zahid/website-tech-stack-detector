@@ -6,8 +6,8 @@
         "websiteUrls": {
             "title": "Target Website URLs or Domains",
             "type": "array",
-            "description": "List of website URLs or domain names to analyze (e.g. 'allbirds.com', 'https://vercel.com').",
-            "editor": "json",
+            "description": "Website addresses or domains, one per line",
+            "editor": "stringList",
             "default": [
                 "https://allbirds.com"
             ],
@@ -20,7 +20,7 @@
         "maxWebsites": {
             "title": "Max Websites to Analyze",
             "type": "integer",
-            "description": "Maximum number of websites to inspect in this run.",
+            "description": "Most websites per run",
             "editor": "number",
             "default": 50,
             "minimum": 1,
@@ -30,5 +30,5 @@
     "required": [
         "websiteUrls"
     ],
-    "description": "Looks for signs of a small set of common technologies on a website's home page."
+    "description": "Checks a website's home page for signs of about 85 common technologies. Far fewer than commercial detectors."
 }

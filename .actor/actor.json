@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "website-tech-stack-detector",
     "title": "Website Technology Signs Checker",
-    "description": "Looks for signs of a small set of common technologies on a website's home page.",
+    "description": "Checks a website's home page for signs of about 85 common technologies. Far fewer than commercial detectors.",
     "version": "0.1",
     "meta": {
         "templateId": "project_empty"
@@ -11,5 +11,8 @@
     "input": "./input_schema.json",
     "minMemoryMbytes": 256,
     "maxMemoryMbytes": 2048,
-    "output": "./output_schema.json"
+    "output": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
 }

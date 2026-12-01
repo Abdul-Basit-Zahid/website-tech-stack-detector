@@ -26,7 +26,85 @@ export function isSafeUrl(rawUrl) {
   }
 }
 
+/** The code of scripts a browser would run: inline, and not a block of stored data such as JSON. */
+export function runnableScripts(html) {
+  const code = [];
+  for (const m of String(html).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const type = (m[1].match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || '';
+    if (!type || /^(module|text\/javascript|application\/javascript|text\/partytown)$/i.test(type) || /^[a-f0-9]+-text\/javascript$/i.test(type)) code.push(m[2]);
+  }
+  return code.join('\n;\n');
+}
+
+/**
+ * Matches a file the page loads: an address in a src or href attribute of a real tag, or a full address
+ * in quotes inside a script the browser runs. A product name in the page's text or data does not match.
+ */
+const loads = (address) => {
+  const inTag = new RegExp('<(?:script|link|iframe|img)\\b[^<>]*?\\s(?:src|href|data-src)\\s*=\\s*["\'][^"\'<>]*?(?:' + address + ')', 'i');
+  const inScript = new RegExp('["\'](?:https?:)?//[^"\'\\s<>]*?(?:' + address + ')', 'i');
+  return {
+    match: (html) => String(html).match(inTag) || runnableScripts(html).match(inScript),
+    test: (html) => inTag.test(html) || inScript.test(runnableScripts(html)),
+  };
+};
+
+const ASSET_SIGNATURES = [
+  ["SvelteKit", "JavaScript Framework", String.raw`/_app/immutable/`],
+  ["jQuery", "JavaScript Library", String.raw`jquery(?:-\d+(?:\.\d+)*)?(?:\.slim)?(?:\.min)?\.js(?![a-z])`],
+  ["Bootstrap", "UI Framework", String.raw`bootstrap(?:\.bundle)?(?:\.min)?\.(?:css|js)(?![a-z])`],
+  ["Font Awesome", "Fonts / Icons", String.raw`(?:kit|use)\.fontawesome\.com/|font-?awesome(?:\.min)?\.css`],
+  ["Google Fonts", "Fonts / Icons", String.raw`fonts\.googleapis\.com/css`],
+  ["Weebly", "Website Builder", String.raw`cdn\d\.editmysite\.com/`],
+  ["Framer", "Website Builder", String.raw`framerusercontent\.com/sites/`],
+  ["Duda", "Website Builder", String.raw`dd-cdn\.multiscreensite\.com/`],
+  ["Google Ads tag", "Advertising", String.raw`googletagmanager\.com/gtag/js\?id=AW-|googleadservices\.com/pagead/conversion`],
+  ["Microsoft Clarity", "Analytics", String.raw`clarity\.ms/tag/`],
+  ["LinkedIn Insight Tag", "Advertising", String.raw`snap\.licdn\.com/li\.lms-analytics/`],
+  ["Pinterest Tag", "Advertising", String.raw`s\.pinimg\.com/ct/core\.js`],
+  ["Reddit Pixel", "Advertising", String.raw`redditstatic\.com/ads/pixel\.js`],
+  ["X (Twitter) Pixel", "Advertising", String.raw`static\.ads-twitter\.com/uwt\.js`],
+  ["Snap Pixel", "Advertising", String.raw`sc-static\.net/scevent\.min\.js`],
+  ["Amplitude", "Product Analytics", String.raw`cdn(?:\.eu)?\.amplitude\.com/(?:libs|script)/`],
+  ["Heap", "Product Analytics", String.raw`cdn\.heapanalytics\.com/js/|cdn\.(?:us\.|eu\.)?heap-api\.com/`],
+  ["FullStory", "Session Recording", String.raw`(?:edge\.)?fullstory\.com/s/fs\.js`],
+  ["Plausible", "Analytics", String.raw`plausible\.io/js/`],
+  ["Fathom", "Analytics", String.raw`cdn\.usefathom\.com/script\.js`],
+  ["Matomo", "Analytics", String.raw`/(?:matomo|piwik)\.js(?![a-z])`],
+  ["Cloudflare Web Analytics", "Analytics", String.raw`static\.cloudflareinsights\.com/beacon`],
+  ["Sentry", "Error Monitoring", String.raw`(?:browser|js)\.sentry-cdn\.com/`],
+  ["Datadog RUM", "Performance Monitoring", String.raw`datadoghq-browser-agent\.com/`],
+  ["New Relic", "Performance Monitoring", String.raw`js-agent\.newrelic\.com/`],
+  ["Optimizely", "A/B Testing", String.raw`cdn\.optimizely\.com/js/`],
+  ["VWO", "A/B Testing", String.raw`dev\.visualwebsiteoptimizer\.com/`],
+  ["Drift", "Live Chat / Support", String.raw`js\.driftt\.com/`],
+  ["Tawk.to", "Live Chat / Support", String.raw`embed\.tawk\.to/`],
+  ["LiveChat", "Live Chat / Support", String.raw`cdn\.livechatinc\.com/tracking\.js`],
+  ["Mailchimp", "Email Marketing", String.raw`chimpstatic\.com/mcjs-connected/`],
+  ["ActiveCampaign", "Email Marketing", String.raw`trackcmp\.net/`],
+  ["Marketo", "CRM & Marketing", String.raw`munchkin\.marketo\.net/`],
+  ["Calendly widget", "Scheduling", String.raw`assets\.calendly\.com/assets/external/widget\.(?:js|css)`],
+  ["Typeform embed", "Forms", String.raw`embed\.typeform\.com/`],
+  ["reCAPTCHA", "Security", String.raw`(?:google|recaptcha)\.(?:com|net)/recaptcha/(?:api|enterprise)\.js`],
+  ["hCaptcha", "Security", String.raw`hcaptcha\.com/1/api\.js`],
+  ["Cloudflare Turnstile", "Security", String.raw`challenges\.cloudflare\.com/turnstile/`],
+  ["OneTrust", "Cookie Consent", String.raw`cdn\.cookielaw\.org/`],
+  ["Cookiebot", "Cookie Consent", String.raw`consent\.cookiebot\.com/uc\.js`],
+].map(([name, category, address]) => ({ name, category, patterns: [loads(address)] }));
+
+const MARKUP_SIGNATURES = [
+  ["Angular", "JavaScript Framework", String.raw`<[a-z][^<>]*\sng-version=["']\d`],
+  ["Gatsby", "JavaScript Framework", String.raw`<div[^<>]*\sid=["']___gatsby["']`],
+  ["Astro", "JavaScript Framework", String.raw`<astro-island[\s>]|<meta[^<>]+name=["']generator["'][^<>]+content=["']Astro v`],
+  ["Remix", "JavaScript Framework", String.raw`<script[^>]*>\s*window\.__remixContext\s*=`],
+  ["Drupal", "CMS", String.raw`<meta[^<>]+name=["']generator["'][^<>]+content=["']Drupal \d|data-drupal-selector=`],
+  ["Joomla", "CMS", String.raw`<meta[^<>]+name=["']generator["'][^<>]+content=["']Joomla`],
+  ["PrestaShop", "E-Commerce", String.raw`<meta[^<>]+name=["']generator["'][^<>]+content=["']PrestaShop|var prestashop\s*=\s*\{`],
+].map(([name, category, source]) => ({ name, category, patterns: [new RegExp(source, 'i')] }));
+
 export const TECH_SIGNATURES = [
+  ...ASSET_SIGNATURES,
+  ...MARKUP_SIGNATURES,
   // CMS / Frameworks
   { name: 'Shopify', category: 'E-Commerce / CMS', patterns: [/cdn\.shopify\.com/i, /window\.Shopify/i, /shopify-payment-button/i] },
   { name: 'WordPress', category: 'CMS', patterns: [/wp-content\//i, /wp-includes\//i, /<meta[^>]+content=["']WordPress/i] },
@@ -141,7 +219,7 @@ export async function detectWebsiteTechStack(urlOrDomain) {
         'User-Agent': 'Mozilla/5.0 (compatible; OpenWebCheck/2.0)',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       },
-      timeoutMs: 8000,
+      timeoutMs: 25000,
     });
 
     responseHeaders = Object.fromEntries(resp.headers.entries());
